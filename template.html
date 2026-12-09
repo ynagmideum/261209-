@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>팝업스토어 SNS·검색 트렌드 리포트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500;1,9..144,700&family=Gowun+Batang:wght@700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --cream: #f8efe2; --paper: #fffaf2; --line: #ead9c6;
+    --ink: #2a1810; --ink-2: #7a6458;
+    --red: #d9432b; --red-deep: #b8331e; --orange: #ff671d;
+    --pink: #f6b8c1; --sky: #b9d4e6; --butter: #f7d88a;
+    --up: #1f7a3a; --down: #c0392b;
+    /* chart series: validated order (CVD + normal-vision) on --paper */
+    --s1: #d9432b; --s2: #3e7cb1; --s3: #e8a317; --s4: #2a9d7f; --s5: #8a4fa8;
+    --grid: #efe2d2; --axis: #d8c4ae;
+    --serif: "Fraunces", "Gowun Batang", Georgia, serif;
+    --kserif: "Gowun Batang", "Fraunces", serif;
+    --sans: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 15px/1.6 var(--sans); overflow-x: hidden; }
+  a { color: inherit; }
+  img { max-width: 100%; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  .frame { background: var(--paper); border: 1.5px solid var(--red); border-radius: 28px; padding: 28px; }
+  section { margin-top: 72px; }
+  .mv { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: 40px; align-items: start; }
+  .mv-player { position: relative; border-radius: 22px; overflow: hidden; background: #111; box-shadow: 0 10px 30px rgba(42,24,16,.18); aspect-ratio: 9 / 16; }
+  .mv-player video { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .mv-info h3 { font-family: var(--kserif); font-size: 26px; margin: 0 0 6px; color: var(--ink); }
+  .mv-info .meta2 { color: var(--ink-2); font-size: 13px; margin: 0 0 18px; }
+  .mv-scenes { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--grid); }
+  .mv-scenes li { display: grid; grid-template-columns: 64px 1fr auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--grid); align-items: baseline; cursor: pointer; }
+  .mv-scenes li:hover b { color: var(--red); }
+  .mv-scenes time { font: 600 12px var(--sans); color: var(--red); font-variant-numeric: tabular-nums; }
+  .mv-scenes .ins { font-size: 12px; color: var(--ink-2); }
+  @media (max-width: 760px) { .mv { grid-template-columns: 1fr; } .mv-player { max-width: 360px; margin: 0 auto; } }
+  .eyebrow { font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+  .display { font-family: var(--serif); font-style: italic; font-weight: 500; color: var(--red); letter-spacing: -.01em; }
+  h2.sec { font-family: var(--kserif); font-size: clamp(26px, 3.4vw, 40px); line-height: 1.2; margin: 6px 0 6px; color: var(--red); }
+  h2.sec em { font-family: var(--serif); font-weight: 500; }
+  .lead { color: var(--ink-2); margin: 0 0 24px; max-width: 760px; }
+  sup a { color: var(--ink-2); text-decoration: none; font-size: 11px; }
+  .pill-btn { border: 0; background: var(--red); color: #fff; font: 600 13px var(--sans); padding: 9px 18px; border-radius: 999px;
+              cursor: pointer; transition: transform .25s var(--ease), background .25s; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+  .pill-btn:hover { background: var(--red-deep); transform: translateY(-2px); }
+  .pill-btn.ghost { background: transparent; color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); }
+  .pill-btn.ghost:hover { background: var(--red); color: #fff; }
+
+  /* scroll progress + nav */
+  #progress { position: fixed; inset: 0 auto auto 0; height: 3px; width: 0; background: var(--orange); z-index: 60; }
+  header.nav { position: sticky; top: 0; z-index: 50; padding: 14px 0; transition: background .3s, box-shadow .3s; }
+  header.nav.stuck { background: rgba(248, 239, 226, .86); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--line); }
+  .nav-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mark { width: 38px; height: 38px; border-radius: 50%; background: var(--pink); color: var(--red); display: grid; place-items: center;
+          font: italic 700 20px var(--serif); text-decoration: none; transition: transform .4s var(--ease); flex: none; }
+  .mark:hover { transform: rotate(-18deg) scale(1.08); }
+  .tabs { position: relative; display: flex; gap: 2px; background: var(--pink); border-radius: 999px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { position: relative; z-index: 1; padding: 7px 14px; border-radius: 999px; font: 600 13px var(--sans); color: var(--red);
+            text-decoration: none; white-space: nowrap; transition: color .3s; }
+  .tabs a.on { color: #fff; }
+  .tabs .ind { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; background: var(--red);
+               transition: transform .45s var(--ease), width .45s var(--ease); }
+  .nav-act { display: flex; gap: 8px; flex: none; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--pink); color: var(--red); cursor: pointer;
+              display: grid; place-items: center; font-size: 16px; transition: transform .25s var(--ease), background .25s; }
+  .icon-btn:hover { background: var(--red); color: #fff; transform: translateY(-2px); }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 0; overflow: hidden; margin-top: 8px; }
+  .hero-l { padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
+  .thumb { width: 150px; text-decoration: none; display: block; }
+  .thumb img { width: 150px; height: 190px; object-fit: cover; object-position: top; border-radius: 10px; display: block;
+               transition: transform .5s var(--ease); }
+  .thumb:hover img { transform: scale(1.04) rotate(-2deg); }
+  .thumb span { display: flex; justify-content: space-between; font-size: 12px; color: var(--red); margin-top: 6px; font-weight: 600; }
+  .wordmark { line-height: .82; margin: 0; }
+  .wordmark .small { display: block; text-align: right; font: italic 500 clamp(18px, 2.4vw, 30px) var(--serif); color: var(--red); margin-bottom: 4px; }
+  .wordmark .big { display: block; font: italic 700 clamp(72px, 11vw, 168px) var(--serif); color: var(--red); letter-spacing: -.04em; }
+  .wordmark .ch { display: inline-block; transform: translateY(110%); opacity: 0; }
+  .loaded .wordmark .ch { animation: rise .9s var(--ease) forwards; }
+  @keyframes rise { to { transform: none; opacity: 1; } }
+  .hero-r { position: relative; background: var(--butter); min-height: 520px; display: grid; place-items: center; overflow: hidden; perspective: 1200px; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(2px); opacity: .9; animation: float 9s ease-in-out infinite; }
+  .blob.b1 { width: 220px; height: 220px; background: var(--pink); top: -40px; right: -40px; }
+  .blob.b2 { width: 160px; height: 160px; background: var(--sky); bottom: 30px; left: -30px; animation-delay: -3s; }
+  .blob.b3 { width: 90px; height: 90px; background: var(--orange); bottom: 60px; right: 60px; opacity: .55; animation-delay: -5s; }
+  @keyframes float { 50% { transform: translate(14px, -18px) scale(1.06); } }
+  .fan { position: relative; width: 230px; height: 345px; transform-style: preserve-3d; transition: transform .2s linear; }
+  .fan img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 16px;
+             box-shadow: 0 18px 40px rgba(90, 40, 10, .25); transition: transform .7s var(--ease); cursor: pointer; }
+  .fan img:nth-child(1) { transform: translateX(-46%) rotate(-11deg); }
+  .fan img:nth-child(2) { transform: translateX(46%) rotate(10deg); }
+  .fan img:nth-child(3) { transform: translateY(-4%); }
+  .fan:hover img:nth-child(1) { transform: translateX(-72%) rotate(-16deg); }
+  .fan:hover img:nth-child(2) { transform: translateX(72%) rotate(15deg); }
+  .fan:hover img:nth-child(3) { transform: translateY(-9%) scale(1.04); }
+  .hero-meta { padding: 24px 32px 32px; border-top: 1.5px solid var(--red); grid-column: 1 / -1; display: grid;
+               grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: end; }
+  .hero-meta h1 { font: 700 clamp(24px, 3vw, 36px)/1.25 var(--kserif); margin: 0 0 10px; }
+  .conclusion { margin: 0; font-size: clamp(15px, 1.6vw, 18px); }
+  .conclusion b { background: linear-gradient(transparent 62%, var(--butter) 0); }
+  dl.meta { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; }
+  dl.meta dt { color: var(--red); font-weight: 700; }
+  dl.meta dd { margin: 0; color: var(--ink-2); }
+
+  /* marquee */
+  .marquee { margin-top: 28px; background: var(--red); color: #fff; overflow: hidden; border-radius: 999px; padding: 12px 0;
+             transform: rotate(-1.2deg); }
+  .marquee .track { display: flex; width: max-content; animation: scroll 38s linear infinite; }
+  .marquee:hover .track { animation-play-state: paused; }
+  .marquee span { font: italic 600 18px var(--serif); padding: 0 22px; white-space: nowrap; }
+  .marquee span::after { content: "✺"; margin-left: 44px; color: var(--butter); font-style: normal; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+
+  /* KPI */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .kpi { border-radius: 22px; padding: 22px; min-height: 190px; display: flex; flex-direction: column; justify-content: space-between;
+         transition: transform .4s var(--ease), box-shadow .4s; }
+  .kpi:hover { transform: translateY(-6px) rotate(-.6deg); box-shadow: 0 16px 30px rgba(120, 50, 20, .14); }
+  .kpi.c1 { background: var(--pink); } .kpi.c2 { background: var(--sky); } .kpi.c3 { background: var(--butter); }
+  .kpi.c4 { background: var(--red); color: #fff; }
+  .kpi .label { font-size: 13px; font-weight: 600; }
+  .kpi .value { font: italic 700 clamp(40px, 4.4vw, 58px)/1 var(--serif); letter-spacing: -.02em; margin: 14px 0 8px; }
+  .kpi .value small { font-size: .5em; }
+  .kpi .note { font-size: 12.5px; opacity: .8; }
+  .kpi.c4 .note { opacity: .9; }
+
+  /* charts */
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; }
+  .grid > * { min-width: 0; }
+  .span-12 { grid-column: span 12; } .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; }
+  .cc { background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 22px; transition: box-shadow .4s, transform .4s var(--ease); }
+  .cc:hover { box-shadow: 0 14px 34px rgba(120, 50, 20, .10); }
+  .cc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .cc-title { display: flex; align-items: center; gap: 10px; }
+  .no { width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center;
+        font: italic 700 14px var(--serif); flex: none; }
+  .cc h3 { font: 700 17px/1.3 var(--kserif); margin: 0; }
+  .mini { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 0; }
+  .seg { display: inline-flex; background: var(--cream); border-radius: 999px; padding: 3px; gap: 2px; }
+  .seg button, .chip { border: 0; background: transparent; font: 600 12px var(--sans); color: var(--ink-2); padding: 6px 12px;
+                       border-radius: 999px; cursor: pointer; transition: background .25s, color .25s; }
+  .seg button.on { background: var(--red); color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--cream); display: inline-flex; align-items: center; gap: 6px; }
+  .chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .chip.off { opacity: .45; text-decoration: line-through; }
+  .box { position: relative; height: 300px; margin-top: 14px; }
+  .box.tall { height: 360px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .pair > * { min-width: 0; }
+  details { margin-top: 12px; font-size: 13px; }
+  summary { cursor: pointer; color: var(--red); font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink-2); font-weight: 600; }
+  td.r, th.r { text-align: right; }
+  .quote { margin-top: 12px; background: var(--cream); border-radius: 14px; padding: 12px 14px; min-height: 76px; font-size: 13.5px; }
+  .quote b { color: var(--red); }
+  .quote q { display: block; margin-top: 4px; }
+  .quote .fade { animation: fadein .5s var(--ease); }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } }
+
+  /* top posts carousel */
+  .rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 23%); gap: 16px; overflow-x: auto;
+          scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: none; cursor: grab; }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail.drag { cursor: grabbing; scroll-snap-type: none; }
+  .post { scroll-snap-align: start; border-radius: 22px; overflow: hidden; background: var(--paper); border: 1px solid var(--line);
+          display: flex; flex-direction: column; transition: transform .4s var(--ease); user-select: none; }
+  .post:hover { transform: translateY(-6px); }
+  .post .top { aspect-ratio: 1 / 1; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+  .post:nth-child(4n+1) .top { background: var(--red); color: #fff; }
+  .post:nth-child(4n+2) .top { background: var(--pink); }
+  .post:nth-child(4n+3) .top { background: var(--sky); }
+  .post:nth-child(4n) .top { background: var(--butter); }
+  .post .tag { align-self: flex-start; font: 600 11px var(--sans); padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.35); }
+  .post .rank { position: absolute; right: 12px; top: 2px; font: italic 700 96px/1 var(--serif); opacity: .18; }
+  .post .likes { font: italic 700 clamp(34px, 3.6vw, 46px)/1 var(--serif); letter-spacing: -.02em; }
+  .post .likes small { display: block; font: 600 12px var(--sans); letter-spacing: 0; margin-top: 6px; opacity: .85; }
+  .post .bot { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .post .sum { font: 700 14.5px/1.4 var(--kserif); margin: 0; }
+  .post .row { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-2); }
+  .post .go { width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center;
+              text-decoration: none; transition: transform .3s var(--ease); }
+  .post .go:hover { transform: rotate(-45deg); }
+  .rail-ctrl { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+  .rail-bar { flex: 1; height: 4px; background: var(--pink); border-radius: 4px; overflow: hidden; }
+  .rail-bar i { display: block; height: 100%; width: 30%; background: var(--red); border-radius: 4px; transition: width .2s, transform .2s; }
+
+  /* insights accordion */
+  .acc { display: grid; gap: 12px; }
+  .acc-item { border-radius: 22px; overflow: hidden; transition: box-shadow .3s; }
+  .acc-item:nth-child(3n+1) { background: var(--pink); }
+  .acc-item:nth-child(3n+2) { background: var(--sky); }
+  .acc-item:nth-child(3n) { background: var(--butter); }
+  .acc-item.open { box-shadow: 0 12px 28px rgba(120, 50, 20, .12); }
+  .acc-q { width: 100%; border: 0; background: transparent; text-align: left; cursor: pointer; display: grid;
+           grid-template-columns: 44px 1fr 32px; align-items: center; gap: 12px; padding: 16px 20px; color: var(--red-deep); }
+  .acc-q .n { font: italic 700 28px/1 var(--serif); }
+  .acc-q .t { font: 700 clamp(15px, 1.7vw, 19px)/1.35 var(--kserif); }
+  .acc-q .plus { width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center;
+                 font-size: 20px; transition: transform .4s var(--ease); }
+  .acc-item.open .plus { transform: rotate(135deg); }
+  .acc-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease); }
+  .acc-item.open .acc-a { grid-template-rows: 1fr; }
+  .acc-a > div { overflow: hidden; }
+  .acc-a .in { padding: 0 20px 20px 76px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge { background: var(--paper); color: var(--red-deep); border-radius: 999px; padding: 3px 11px; font: 700 13px var(--sans);
+           font-variant-numeric: tabular-nums; }
+  .acc-a p { margin: 10px 0 0; }
+  .src { color: var(--ink-2); font-size: 12px; }
+  .hypo { background: var(--paper); color: #8a4a00; border: 1px dashed #c98a2b; border-radius: 6px; padding: 0 6px; font-size: 12px; font-weight: 700; }
+
+  /* proposal */
+  .prop { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0; background: var(--butter); border-radius: 28px; overflow: hidden; }
+  .prop-l { padding: 32px; }
+  .prop-l h2 { font: italic 600 clamp(30px, 4vw, 48px)/1.1 var(--serif); color: var(--red); margin: 0 0 6px; }
+  .prop-l h2 span { font-family: var(--kserif); font-style: normal; }
+  ol.points { list-style: none; padding: 0; margin: 20px 0 0; counter-reset: p; display: grid; gap: 12px; }
+  ol.points li { counter-increment: p; display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; }
+  ol.points li::before { content: counter(p, decimal-leading-zero); font: italic 700 22px/1.2 var(--serif); color: var(--red); }
+  ol.points b { font-family: var(--kserif); }
+  .tag2 { color: var(--ink-2); font-size: 12px; }
+  .prop-r { background: var(--paper); margin: 14px; border-radius: 22px; padding: 26px; }
+  .prop-r h3 { font: 700 18px var(--kserif); margin: 0 0 4px; color: var(--red); }
+  .todo { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+  .todo label { display: grid; grid-template-columns: 24px 1fr; gap: 10px; cursor: pointer; align-items: start; }
+  .todo input { appearance: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--red); margin: 1px 0 0;
+                display: grid; place-items: center; cursor: pointer; transition: background .25s; }
+  .todo input:checked { background: var(--red); }
+  .todo input:checked::after { content: "✓"; color: #fff; font-size: 13px; font-weight: 700; }
+  .todo input:checked + span { color: var(--ink-2); text-decoration: line-through; }
+  .todo-meter { margin-top: 16px; height: 6px; background: var(--pink); border-radius: 6px; overflow: hidden; }
+  .todo-meter i { display: block; height: 100%; width: 0; background: var(--red); transition: width .5s var(--ease); }
+  .todo-count { font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+
+  /* card news */
+  .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .gcard { margin: 0; cursor: zoom-in; }
+  .gcard .im { border-radius: 18px; overflow: hidden; aspect-ratio: 2 / 3; background: var(--paper); box-shadow: 0 10px 26px rgba(120, 50, 20, .14); }
+  .gcard img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .7s var(--ease); }
+  .gcard:hover img { transform: scale(1.05); }
+  .gcard figcaption { display: flex; justify-content: space-between; margin-top: 8px; font: 600 13px var(--sans); color: var(--red); }
+  .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(42, 24, 16, .86); display: none; place-items: center; padding: 24px; }
+  .lightbox.on { display: grid; animation: fadein .3s var(--ease); }
+  .lightbox img { max-height: 88vh; max-width: 92vw; border-radius: 16px; }
+  .lb-btn { position: absolute; top: 50%; transform: translateY(-50%); }
+  .lb-prev { left: 18px; } .lb-next { right: 18px; }
+  .lb-close { position: absolute; top: 18px; right: 18px; }
+  .lb-count { position: absolute; bottom: 18px; color: #fff; font: italic 600 16px var(--serif); }
+
+  /* footer */
+  footer.foot { margin: 72px 0 32px; background: var(--red); color: #fff; border-radius: 28px; padding: 36px; }
+  .foot-top { display: grid; grid-template-columns: 1fr 2fr; gap: 28px; }
+  .foot .wm { font: italic 700 clamp(48px, 7vw, 92px)/.9 var(--serif); letter-spacing: -.03em; margin: 0; }
+  .foot h4 { font: 700 13px var(--sans); margin: 0 0 8px; letter-spacing: .06em; }
+  .foot ol { margin: 0; padding-left: 18px; font-size: 12.5px; opacity: .92; display: grid; gap: 4px; }
+  .foot code { font-size: 11.5px; background: rgba(255,255,255,.14); padding: 0 4px; border-radius: 4px; }
+  .foot-bot { margin-top: 28px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.4); display: flex; justify-content: space-between;
+              font-size: 12px; opacity: .9; gap: 12px; flex-wrap: wrap; }
+  .foot .pill-btn { background: #fff; color: var(--red); }
+
+  /* reveal */
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero-r { min-height: 420px; order: -1; }
+    .hero-meta { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .span-7, .span-5, .span-6 { grid-column: span 12; }
+    .prop { grid-template-columns: 1fr; }
+    .gallery { grid-template-columns: 1fr 1fr; }
+    .foot-top { grid-template-columns: 1fr; }
+    .rail { grid-auto-columns: minmax(240px, 70%); }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 0 14px; }
+    .frame, .hero-l, .prop-l { padding: 20px; }
+    .hero-meta { padding: 20px; }
+    .kpis { grid-template-columns: 1fr; }
+    .pair { grid-template-columns: 1fr; }
+    .tabs a { padding: 7px 10px; }
+    .nav-act .icon-btn:first-child { display: none; }
+    .acc-a .in { padding: 0 18px 18px; }
+    .acc-q { grid-template-columns: 34px 1fr 30px; padding: 14px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .reveal { opacity: 1; transform: none; }
+    .wordmark .ch { transform: none; opacity: 1; }
+  }
+  @media print {
+    header.nav, #progress, .marquee, .rail-ctrl, .lightbox { display: none !important; }
+    .reveal { opacity: 1; transform: none; }
+    .acc-a { grid-template-rows: 1fr !important; }
+    section, .cc { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="mark" href="#top" aria-label="맨 위로">W</a>
+    <nav class="tabs" id="tabs" aria-label="섹션">
+      <span class="ind" aria-hidden="true"></span>
+      <a href="#top">개요</a><a href="#kpi">지표</a><a href="#charts">차트</a><a href="#posts">게시물</a>
+      <a href="#insights">인사이트</a><a href="#proposal">제안</a><a href="#cardnews">카드뉴스</a><a href="#mv">뮤직비디오</a>
+    </nav>
+    <div class="nav-act">
+      <button class="icon-btn" id="btn-expand" title="인사이트 모두 펼치기" aria-label="인사이트 모두 펼치기">☰</button>
+      <button class="icon-btn" onclick="window.print()" title="인쇄 / PDF" aria-label="인쇄">⎙</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+<!-- 1 표지 -->
+<section class="frame hero" style="margin-top:8px">
+  <div class="hero-l">
+    <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start">
+      <a class="thumb" href="#cardnews"><img src="assets/cards/card-1.png" alt="카드뉴스 1 미리보기"><span>카드뉴스 <b>→</b></span></a>
+      <div class="eyebrow" style="text-align:right">위켄즈<br>트렌드 리포트<br><span id="m-year"></span></div>
+    </div>
+    <h2 class="wordmark" aria-label="Pop-up report">
+      <span class="small">report</span>
+      <span class="big" id="wm">Pop-up</span>
+    </h2>
+  </div>
+  <div class="hero-r" id="hero-r">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+    <div class="fan" id="fan">
+      <img src="assets/cards/card-2.png" alt="" data-i="1">
+      <img src="assets/cards/card-3.png" alt="" data-i="2">
+      <img src="assets/cards/card-1.png" alt="" data-i="0">
+    </div>
+  </div>
+  <div class="hero-meta">
+    <div>
+      <h1>팝업스토어, 지금 사람들은 무엇에 반응하나</h1>
+      <p class="conclusion">한 줄 결론: 관심은 '팝업'에서 <b>굿즈와 IP 협업</b>으로 옮겨 가고 있고, 노출은 <b>블로그와 팝업 플랫폼</b>에서 일어난다.</p>
+    </div>
+    <dl class="meta">
+      <dt>수집일</dt><dd id="m-date"></dd>
+      <dt>분석 기간</dt><dd>트렌드 2025-12~2026-11 · 유튜브 최근 1년 · SNS 해시태그 인기 게시물</dd>
+      <dt>출처</dt><dd>Instagram · Threads (Apify) · YouTube Data API · Google · Naver · Google 트렌드 (SerpAPI)<sup><a href="#fn">[1–6]</a></sup></dd>
+      <dt>표본</dt><dd id="m-sample"></dd>
+    </dl>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
+
+<!-- 2 KPI -->
+<section id="kpi">
+  <div class="eyebrow">Key numbers</div>
+  <h2 class="sec">한눈에 보는 <em>숫자</em></h2>
+  <div class="kpis">
+    <div class="kpi c1 reveal"><div class="label">수집 건수 · 게시물 + 영상</div><div class="value" data-count id="k1"></div><div class="note" id="k1n"></div></div>
+    <div class="kpi c2 reveal"><div class="label">평균 반응 · Instagram 게시물당 좋아요</div><div class="value" data-count id="k2"></div><div class="note" id="k2n"></div></div>
+    <div class="kpi c3 reveal"><div class="label">상승 키워드 · 최근 13주 vs 직전 13주</div><div class="value" id="k3"></div><div class="note" id="k3n"></div></div>
+    <div class="kpi c4 reveal"><div class="label">분석한 유튜브 영상</div><div class="value" data-count id="k4"></div><div class="note" id="k4n"></div></div>
+  </div>
+</section>
+
+<!-- 3 차트 -->
+<section id="charts">
+  <div class="eyebrow">The data</div>
+  <h2 class="sec">데이터로 본 <em>팝업 시장</em></h2>
+  <p class="lead">버튼으로 보기를 바꿀 수 있고, 막대에 마우스를 올리면 값이 보입니다. 각 카드의 '표로 보기'에 원래 숫자가 있습니다.</p>
+  <div class="grid">
+
+    <div class="cc span-12 reveal">
+      <div class="cc-head">
+        <div class="cc-title"><span class="no">1</span><h3>키워드 검색 관심도 12개월 추이</h3></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="chips" id="trend-chips"></div>
+          <div class="seg" id="trend-seg"><button class="on" data-v="m">월 평균</button><button data-v="w">주 단위</button></div>
+        </div>
+      </div>
+      <p class="mini">Google 트렌드 · 대한민국 · 기간 내 최고점 = 100 · 진행 중인 마지막 주 제외<sup><a href="#fn">[6]</a></sup></p>
+      <div class="box"><canvas id="c-trend" role="img" aria-label="키워드 관심도 12개월 추이 선 차트"></canvas></div>
+      <details><summary>표로 보기</summary><div id="t-trend"></div></details>
+    </div>
+
+    <div class="cc span-7 reveal">
+      <div class="cc-head">
+        <div class="cc-title"><span class="no">2</span><h3>채널별 게시물 수 · 반응</h3></div>
+        <div class="seg" id="react-seg"><button class="on" data-v="avg_likes">평균 좋아요</button><button data-v="median_likes">좋아요 중앙값</button><button data-v="avg_comments">평균 댓글</button></div>
+      </div>
+      <p class="mini">단위가 달라 차트를 나눴습니다. 반응 차트는 채널 간 차이가 수백 배라 로그 축을 씁니다.<sup><a href="#fn">[1][2][3]</a></sup></p>
+      <div class="pair">
+        <div class="box"><canvas id="c-posts" role="img" aria-label="채널별 게시물 수 막대 차트"></canvas></div>
+        <div class="box"><canvas id="c-react" role="img" aria-label="채널별 반응 막대 차트"></canvas></div>
+      </div>
+      <details><summary>표로 보기</summary><div id="t-channel"></div></details>
+    </div>
+
+    <div class="cc span-5 reveal">
+      <div class="cc-head">
+        <div class="cc-title"><span class="no">4</span><h3>검색 상위 결과의 유형</h3></div>
+        <div class="seg" id="mix-seg"><button class="on" data-v="전체">전체</button><button data-v="Google">Google</button><button data-v="Naver">Naver</button></div>
+      </div>
+      <p class="mini" id="mix-note"></p>
+      <div class="box"><canvas id="c-mix" role="img" aria-label="검색 상위 결과 유형 도넛 차트"></canvas></div>
+      <details><summary>표로 보기</summary><div id="t-mix"></div></details>
+    </div>
+
+    <div class="cc span-6 reveal">
+      <div class="cc-head">
+        <div class="cc-title"><span class="no">3</span><h3>해시태그 Top 10</h3></div>
+        <div class="seg" id="tag-seg"><button class="on" data-v="all">전체</button><button data-v="noseed">수집용 태그 제외</button></div>
+      </div>
+      <p class="mini">Instagram + Threads, 게시물당 1회 · <b style="color:var(--s2)">파란 막대</b> = 수집에 쓴 해시태그(팝업스토어 · 성수팝업 · 더현대팝업 · 팝업굿즈)<sup><a href="#fn">[1][2]</a></sup></p>
+      <div class="box tall"><canvas id="c-tags" role="img" aria-label="해시태그 Top 10 가로 막대 차트"></canvas></div>
+      <details><summary>표로 보기</summary><div id="t-tags"></div></details>
+    </div>
+
+    <div class="cc span-6 reveal">
+      <div class="cc-head">
+        <div class="cc-title"><span class="no">5</span><h3>요일 · 시간대별 반응 (KST)</h3></div>
+        <div class="seg" id="time-seg"><button class="on" data-v="median_reaction">중앙값</button><button data-v="avg_reaction">평균</button></div>
+      </div>
+      <p class="mini">좋아요 + 댓글. 평균은 대박 게시물 몇 개에 끌려가니 중앙값부터 보세요. 칸마다 게시물 4~33개라 참고용입니다.<sup><a href="#fn">[1][2]</a></sup></p>
+      <div class="box" style="height:170px"><canvas id="c-wd" role="img" aria-label="요일별 반응 막대 차트"></canvas></div>
+      <div class="box" style="height:170px"><canvas id="c-band" role="img" aria-label="시간대별 반응 막대 차트"></canvas></div>
+      <details><summary>표로 보기</summary><div id="t-time"></div></details>
+    </div>
+
+    <div class="cc span-12 reveal">
+      <div class="cc-head">
+        <div class="cc-title"><span class="no">6</span><h3>유튜브: 영상 길이별 조회수 · 댓글 유형</h3></div>
+      </div>
+      <p class="mini" id="yt-note"></p>
+      <div class="pair">
+        <div class="box"><canvas id="c-dur" role="img" aria-label="영상 길이별 조회수 중앙값 막대 차트"></canvas></div>
+        <div>
+          <div class="box" style="height:220px"><canvas id="c-ctype" role="img" aria-label="댓글 유형별 건수 가로 막대 차트"></canvas></div>
+          <div class="quote" id="quote" aria-live="polite"></div>
+        </div>
+      </div>
+      <details><summary>표로 보기</summary><div id="t-yt"></div></details>
+    </div>
+
+  </div>
+</section>
+
+<!-- 반응 상위 게시물 -->
+<section id="posts">
+  <div class="eyebrow">Most loved</div>
+  <h2 class="sec">반응이 <em>터진</em> 게시물</h2>
+  <p class="lead">좋아요 + 댓글 기준 상위 5개(Instagram · Threads). 옆으로 끌거나 화살표를 눌러 넘겨 보세요.<sup><a href="#fn">[1][2]</a></sup></p>
+  <div class="rail" id="rail"></div>
+  <div class="rail-ctrl">
+    <div class="rail-bar"><i id="rail-bar"></i></div>
+    <button class="icon-btn" id="rail-prev" aria-label="이전">←</button>
+    <button class="icon-btn" id="rail-next" aria-label="다음">→</button>
+  </div>
+</section>
+
+<!-- 4 인사이트 -->
+<section id="insights">
+  <div class="eyebrow">Insights</div>
+  <h2 class="sec">제안서에 쓸 <em>근거</em> 5가지</h2>
+  <p class="lead">배지는 근거 숫자입니다. 데이터로 확인되지 않은 해석에는 <span class="hypo">가설</span> 표시를 달았습니다. 항목을 눌러 펼쳐 보세요.</p>
+  <div class="acc" id="acc">
+    <div class="acc-item open reveal"><button class="acc-q" aria-expanded="true"><span class="n">01</span><span class="t">사람들은 '팝업'보다 '굿즈'를 더 많이, 점점 더 많이 검색한다</span><span class="plus">+</span></button>
+      <div class="acc-a"><div><div class="in"><div class="badges" id="b1"></div>
+        <p>공간보다 '여기서만 살 수 있는 굿즈'를 앞세운 메시지가 검색 수요와 맞습니다. '체험형 매장'은 일반 검색어로 거의 쓰이지 않습니다.
+        <span class="hypo">가설</span> 9~11월 상승에는 연말 선물 수요라는 계절 요인이 섞였을 수 있습니다. <span class="src">[자료: data/google_trends.json]<sup><a href="#fn">[6]</a></sup></span></p></div></div></div></div>
+    <div class="acc-item reveal"><button class="acc-q" aria-expanded="false"><span class="n">02</span><span class="t">크게 터진 게시물은 모두 IP·셀럽 협업이었다</span><span class="plus">+</span></button>
+      <div class="acc-a"><div><div class="in"><div class="badges" id="b2"></div>
+        <p>반응 상위 5개는 주토피아2 × SKZOO, 장원영 콘셉트, 치이카와, 박지훈 × 슈퍼드라이였습니다. 본문에서는 '구매 + 증정' 조합이 자주 나와, "○원 이상 구매 시 증정" 프로모션이 흔한 장치라는 걸 보여 줍니다.
+        <span class="hypo">가설</span> 증정 프로모션은 이미 흔해서 그것만으로는 차별화가 어렵습니다. <span class="src">[자료: data/instagram.json, data/threads.json, data/youtube.csv]<sup><a href="#fn">[1][2][3]</a></sup></span></p></div></div></div></div>
+    <div class="acc-item reveal"><button class="acc-q" aria-expanded="false"><span class="n">03</span><span class="t">검색에서 보이는 곳은 블로그와 팝업 정보 플랫폼이다</span><span class="plus">+</span></button>
+      <div class="acc-a"><div><div class="in"><div class="badges" id="b3"></div>
+        <p>Google에서는 상위 1·2위가 모두 팝업 정보 플랫폼(팝가 · 팝플리)이었고, Naver에서는 블로그 글이 절반을 넘었습니다. 엔진마다 공략 채널을 나눠 짜야 합니다. <span class="src">[자료: data/google.json, data/naver.json]<sup><a href="#fn">[5]</a></sup></span></p></div></div></div></div>
+    <div class="acc-item reveal"><button class="acc-q" aria-expanded="false"><span class="n">04</span><span class="t">유튜브는 쇼츠가 대부분이지만, 조회수는 20분 넘는 긴 영상이 가장 높았다</span><span class="plus">+</span></button>
+      <div class="acc-a"><div><div class="in"><div class="badges" id="b4"></div>
+        <p>1~10분 영상은 조회수 중앙값이 약 2,000회로 가장 낮았습니다. <span class="hypo">가설</span> 긴 영상은 여러 팝업을 묶은 '투어' 형식이라 조회수가 높은 것으로 보입니다. 영상 내용은 확인하지 않았고, 표본은 13개입니다. <span class="src">[자료: data/youtube.csv]<sup><a href="#fn">[3]</a></sup></span></p></div></div></div></div>
+    <div class="acc-item reveal"><button class="acc-q" aria-expanded="false"><span class="n">05</span><span class="t">시청자 댓글에서 가장 많이 나온 주제는 '예약·웨이팅'이었다</span><span class="plus">+</span></button>
+      <div class="acc-a"><div><div class="in"><div class="badges" id="b5"></div>
+        <p>좋아요가 많은 댓글은 "예약이 필요한 거였구나"처럼 예약이 필요한 줄 몰랐다는 반응이었습니다. <span class="hypo">가설</span> 예약 정보를 미리 알지 못해 방문을 포기하는 사람이 생길 수 있습니다. 이 데이터로 이탈률을 직접 확인할 수는 없습니다. <span class="src">[자료: data/comments.csv]<sup><a href="#fn">[4]</a></sup></span></p></div></div></div></div>
+  </div>
+</section>
+
+<!-- 5 제안 · 다음 할 일 -->
+<section id="proposal">
+  <div class="prop reveal">
+    <div class="prop-l">
+      <div class="eyebrow">Proposal</div>
+      <h2>Weekends <span>제안 포인트</span></h2>
+      <p class="lead" style="margin:0">위 인사이트를 제안서 문장으로 옮긴 것입니다. 괄호 안 번호는 근거 인사이트입니다.</p>
+      <ol class="points">
+        <li><div><b>한정 굿즈를 콘셉트의 중심에</b>: 공간 소개보다 '여기서만 살 수 있는 것'을 메인 메시지로 둡니다. <span class="tag2">(01)</span></div></li>
+        <li><div><b>IP·셀럽 협업 장치를 핵심 안으로</b>: 구매 연동 증정은 기본 옵션으로 두고, 차별화는 협업 콘텐츠로 만듭니다. <span class="tag2">(02)</span></div></li>
+        <li><div><b>검색 노출 설계</b>: 오픈 전에 팝업 플랫폼(팝가 · 팝플리 등)에 등록하고, Naver 블로그 후기를 확보합니다. <span class="tag2">(03)</span></div></li>
+        <li><div><b>영상 2단 구성</b>: 현장 쇼츠를 많이 만들고, 크리에이터의 긴 '팝업 투어' 영상에 포함되도록 섭외합니다. <span class="tag2">(04)</span></div></li>
+        <li><div><b>예약·웨이팅 안내를 콘텐츠로</b>: 사전예약 링크와 현장 대기 방식을 모든 게시물과 영상에 넣습니다. <span class="tag2">(05)</span></div></li>
+      </ol>
+    </div>
+    <div class="prop-r">
+      <h3>다음 할 일</h3>
+      <p class="mini" style="margin:0">체크하면 이 브라우저에 저장됩니다.</p>
+      <ul class="todo" id="todo">
+        <li><label><input type="checkbox" data-k="t1"><span>작년 같은 기간의 Google 트렌드로 '굿즈' 상승이 계절 요인인지 확인 <span class="tag2">(01 가설 검증)</span></span></label></li>
+        <li><label><input type="checkbox" data-k="t2"><span>Instagram을 최신순으로 다시 받아 인기 게시물 편향 줄이기 <span class="tag2">(02)</span></span></label></li>
+        <li><label><input type="checkbox" data-k="t3"><span>Threads 표본 늘리기: 지금은 18개라 채널 비교만 가능</span></label></li>
+        <li><label><input type="checkbox" data-k="t4"><span>조회수 높은 긴 영상 13개의 구성을 직접 보고 '투어형' 여부 확인 <span class="tag2">(04 가설 검증)</span></span></label></li>
+        <li><label><input type="checkbox" data-k="t5" data-default="1"><span>카드뉴스 4장 제작 (아래). 인사이트 02는 실존 인물·브랜드를 넣지 않는 조건 때문에 카드에서 뺐습니다.</span></label></li>
+      </ul>
+      <div class="todo-meter"><i id="todo-meter"></i></div>
+      <div class="todo-count" id="todo-count"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 카드뉴스 -->
+<section id="cardnews">
+  <div class="eyebrow">Card news</div>
+  <h2 class="sec">카드<em>뉴스</em></h2>
+  <p class="lead">인사이트 01 · 03 · 04 · 05를 한 장에 하나씩 담았습니다. 누르면 크게 보이고, ← → 키로 넘길 수 있습니다. 생성 프롬프트: <code>prompts/cards.md</code></p>
+  <div class="gallery" id="gallery">
+    <figure class="gcard reveal" data-i="0"><div class="im"><img src="assets/cards/card-1.png" loading="lazy"
+      alt="카드 1: 굿즈 인형과 키링을 든 손. 팝업보다 '굿즈'를 검색, +22.8%, 최근 3개월 '굿즈' 검색 관심도, 구글 트렌드 52주"></div>
+      <figcaption><span>01 굿즈 검색 상승</span><span>인사이트 01</span></figcaption></figure>
+    <figure class="gcard reveal" data-i="1"><div class="im"><img src="assets/cards/card-2.png" loading="lazy"
+      alt="카드 2: 스마트폰에서 후기 카드가 튀어나오는 장면. 노출은 블로그·플랫폼, 76%, 검색 상위 결과 중 블로그·팝업 플랫폼, 구글·네이버 검색 상위 54건"></div>
+      <figcaption><span>02 검색 노출 채널</span><span>인사이트 03</span></figcaption></figure>
+    <figure class="gcard reveal" data-i="2"><div class="im"><img src="assets/cards/card-3.png" loading="lazy"
+      alt="카드 3: 짐벌로 촬영하며 팝업 거리를 걷는 크리에이터. 20분 넘는 영상이 1위, 22,923회, 20분 이상 팝업 영상 조회수 중앙값, 유튜브 영상 149개"></div>
+      <figcaption><span>03 영상 길이별 조회수</span><span>인사이트 04</span></figcaption></figure>
+    <figure class="gcard reveal" data-i="3"><div class="im"><img src="assets/cards/card-4.png" loading="lazy"
+      alt="카드 4: 팝업 입구 앞 긴 줄과 예약 QR. 댓글 1위는 예약·웨이팅, 45건, 댓글 565개 중 가장 많은 주제, 유튜브 댓글 565개"></div>
+      <figcaption><span>04 예약·웨이팅</span><span>인사이트 05</span></figcaption></figure>
+  </div>
+</section>
+
+
+<!-- 7 뮤직비디오 -->
+<section id="mv">
+  <div class="eyebrow">Music video</div>
+  <h2 class="sec">뮤직<em>비디오</em></h2>
+  <p class="lead">리포트 인사이트를 가사로 옮긴 노래 「팝업 가보자고」와 릴스용 세로 뮤직비디오입니다. 장면을 누르면 그 구간으로 이동합니다. 음원: Suno V6(KIE API) · 이미지: GPT Image · 영상: HyperFrames.</p>
+  <div class="mv reveal">
+    <div class="mv-player"><video id="mv-video" src="assets/video/popup-mv.mp4" poster="assets/video/popup-mv-poster.jpg" controls playsinline preload="metadata"></video></div>
+    <div class="mv-info">
+      <h3>팝업 가보자고</h3>
+      <p class="meta2">1:47 · 1080×1920 세로 · 129 BPM · 실존 브랜드·인물 없음(오리지널 마스코트 '팝콩이')</p>
+      <ol class="mv-scenes" id="mv-scenes">
+      <li data-t="0"><time>0:00</time><span><b>알림</b><br><span class="ins">폰 알림 한 번에 주말 계획 시작</span></span><span class="tag2">—</span></li>
+      <li data-t="14.6"><time>0:14</time><span><b>예약·웨이팅</b><br><span class="ins">예약 했어? 안 했어? · 웨이팅 2시간</span></span><span class="tag2">인사이트 05</span></li>
+      <li data-t="24.6"><time>0:24</time><span><b>코러스: 팝업 매장</b><br><span class="ins">여기서만 파는 굿즈 · 한정 스탬프</span></span><span class="tag2">인사이트 01</span></li>
+      <li data-t="39.6"><time>0:39</time><span><b>탐색</b><br><span class="ins">블로그 후기 · 팝업 앱 지도 핀</span></span><span class="tag2">인사이트 03</span></li>
+      <li data-t="43.2"><time>0:43</time><span><b>쇼츠·브이로그</b><br><span class="ins">줄 서며 쇼츠, 집에서 투어 브이로그</span></span><span class="tag2">인사이트 04</span></li>
+      <li data-t="47.1"><time>0:47</time><span><b>브리지: 콜라보</b><br><span class="ins">콜라보 소식에 심장 쿵 · 구매 증정은 기본</span></span><span class="tag2">인사이트 02</span></li>
+      <li data-t="54.6"><time>0:54</time><span><b>오픈런</b><br><span class="ins">대기 번호 · 입장 알림 · 오픈런</span></span><span class="tag2">인사이트 05</span></li>
+      <li data-t="75.5"><time>1:15</time><span><b>득템·인증</b><br><span class="ins">장바구니 말고 현장 · 인증 업로드</span></span><span class="tag2">인사이트 01</span></li>
+      <li data-t="91.5"><time>1:31</time><span><b>다음 알림</b><br><span class="ins">다음 팝업 알림 ON · 주말은 팝업이 국룰</span></span><span class="tag2">—</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer class="foot" id="fn">
+  <div class="foot-top">
+    <div>
+      <p class="wm">Pop-up<br>report</p>
+      <p style="margin:14px 0 0;font-size:13px;opacity:.9">위켄즈 · 팝업스토어 SNS·검색 트렌드</p>
+    </div>
+    <div>
+      <h4>출처</h4>
+      <ol>
+        <li>Instagram: Apify <code>apify/instagram-hashtag-scraper</code>. 해시태그 팝업스토어 · 성수팝업 · 더현대팝업 · 팝업굿즈, 태그당 25개, 한글 캡션만. 작성자 정보 제거. <code>data/instagram.json</code></li>
+        <li>Threads: Apify <code>futurizerush/meta-threads-scraper</code>. 검색어 "팝업", "팝업추천", 한국어 글만. 작성자 정보 제거. <code>data/threads.json</code></li>
+        <li>YouTube Data API v3 (search · videos · channels). 키워드 3개, 각 50개, 한국 · 한국어 · 최근 1년. <code>data/youtube.csv</code></li>
+        <li>YouTube commentThreads: 조회수 상위 10개 영상, 영상당 최대 100개, 관련성순. 작성자 정보 제거. <code>data/comments.csv</code></li>
+        <li>SerpAPI: Google(한국 · 한국어) "성수 팝업스토어", "팝업스토어 대행" / Naver "이번주 팝업", "팝업스토어 추천". <code>data/google.json</code> · <code>data/naver.json</code></li>
+        <li>SerpAPI Google 트렌드: 대한민국 · 지난 12개월 · "팝업스토어, 굿즈, 체험형 매장". <code>data/google_trends.json</code></li>
+        <li>계산: <code>analyze.py</code> → <code>research/metrics.json</code> · 해설: <code>research/analysis.md</code> · 카드뉴스: <code>prompts/cards.md</code></li>
+      </ol>
+    </div>
+  </div>
+  <div class="foot-bot"><span>생성 <span id="m-gen"></span></span><a class="pill-btn" href="#top">맨 위로 ↑</a></div>
+</footer>
+</main>
+
+<div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="카드뉴스 크게 보기">
+  <img id="lb-img" alt="">
+  <button class="icon-btn lb-btn lb-prev" id="lb-prev" aria-label="이전 카드">←</button>
+  <button class="icon-btn lb-btn lb-next" id="lb-next" aria-label="다음 카드">→</button>
+  <button class="icon-btn lb-close" id="lb-close" aria-label="닫기">✕</button>
+  <div class="lb-count" id="lb-count"></div>
+</div>
+
+<script>
+const M = /*__METRICS__*/null;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+const fmt = n => n == null ? "–" : Number(n).toLocaleString("ko-KR", { maximumFractionDigits: 1 });
+const pct = n => (n > 0 ? "+" : "") + n + "%";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- data shortcuts
+const S = M.sample, CH = Object.fromEntries(M.channels.map(c => [c.channel, c]));
+const chg = M.trends.recent_3m_change, Y = M.youtube, MIX = M.search_mix, mixAll = MIX["전체"];
+const shorts = Y.by_duration[0], longest = Y.by_duration[Y.by_duration.length - 1];
+const ct = Y.comment_types, Q = M.trends.queries, TM = M.trends.monthly, TW = M.trends.weekly;
+const SEED = ["팝업스토어", "성수팝업", "더현대팝업", "팝업굿즈"];
+
+// ---------- hero
+$("m-date").textContent = M.generated_at.slice(0, 10);
+$("m-year").textContent = M.generated_at.slice(0, 4);
+$("m-gen").textContent = M.generated_at;
+$("m-sample").textContent = `Instagram ${S.instagram} · Threads ${S.threads} · YouTube 영상 ${S.youtube_videos} · 댓글 ${S.youtube_comments} · 검색결과 ${mixAll.n}`;
+const wm = $("wm");
+wm.innerHTML = [...wm.textContent].map((c, i) => `<span class="ch" style="animation-delay:${0.15 + i * 0.07}s">${c}</span>`).join("");
+requestAnimationFrame(() => document.body.classList.add("loaded"));
+
+const heroR = $("hero-r"), fan = $("fan");
+if (!REDUCED) {
+  heroR.addEventListener("pointermove", e => {
+    const r = heroR.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    fan.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 14}deg)`;
+  });
+  heroR.addEventListener("pointerleave", () => fan.style.transform = "");
+}
+fan.querySelectorAll("img").forEach(im => im.addEventListener("click", () => openLB(+im.dataset.i)));
+
+// marquee
+const ticks = [
+  `굿즈 검색 ${pct(chg["굿즈"].change_pct)}`, `팝업스토어 검색 ${pct(chg["팝업스토어"].change_pct)}`,
+  `검색 상위의 ${Math.round(mixAll.share_pct["블로그"] + mixAll.share_pct["팝업 정보 플랫폼"])}%는 블로그·플랫폼`,
+  `20분+ 영상 조회수 중앙값 ${fmt(longest.median_views)}회`, `댓글 1위 주제: 예약·웨이팅 ${ct["웨이팅"].count}건`,
+  `쇼츠 ${shorts.n}/${Y.videos}개`, `Instagram 좋아요 중앙값 ${fmt(CH.Instagram.median_likes)}`,
+];
+$("marquee").innerHTML = [...ticks, ...ticks].map(t => `<span>${t}</span>`).join("");
+
+// ---------- KPI (count-up)
+const k = (id, v, opts = {}) => { const el = $(id); el.dataset.to = v; el.dataset.dec = opts.dec || 0; el.dataset.suffix = opts.suffix || ""; el.textContent = REDUCED ? fmt(v) + (opts.suffix || "") : "0"; };
+k("k1", S.instagram + S.threads + S.youtube_videos);
+$("k1n").textContent = `Instagram ${S.instagram} · Threads ${S.threads} · YouTube ${S.youtube_videos} (+ 댓글 ${S.youtube_comments} · 검색결과 ${mixAll.n})`;
+k("k2", Math.round(CH.Instagram.avg_likes));
+$("k2n").textContent = `중앙값 ${fmt(CH.Instagram.median_likes)}: 소수 대박 게시물이 평균을 끌어올림`;
+$("k3").innerHTML = `굿즈 +<span data-count data-to="${chg["굿즈"].change_pct}" data-dec="1" data-suffix="%">${REDUCED ? chg["굿즈"].change_pct + "%" : "0%"}</span>`;
+$("k3n").textContent = `${chg["굿즈"].prev_13w_avg} → ${chg["굿즈"].last_13w_avg} · '팝업스토어'는 ${pct(chg["팝업스토어"].change_pct)}`;
+k("k4", Y.videos);
+$("k4n").textContent = `쇼츠(1분 이하) ${shorts.n}개 · ${Math.round(shorts.n * 100 / Y.videos)}% · 댓글 ${fmt(Y.comments_total)}개 분석`;
+
+function countUp(el) {
+  const to = +el.dataset.to, dec = +el.dataset.dec, suf = el.dataset.suffix || "", t0 = performance.now(), dur = 1400;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = (to * e).toLocaleString("ko-KR", { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------- insights badges
+const badges = (id, list) => $(id).innerHTML = list.map(t => `<span class="badge">${t}</span>`).join("");
+const igTop = M.top5_posts.filter(p => p.channel === "Instagram");
+const ratio = a => Math.round(a / CH.Instagram.median_likes);
+const kwPair = Object.fromEntries(M.keyword_pairs_top10);
+badges("b1", [`굿즈 ${pct(chg["굿즈"].change_pct)}`, `팝업스토어 ${pct(chg["팝업스토어"].change_pct)}`,
+              `굿즈 지수 ≈ 팝업스토어의 ${(chg["굿즈"].last_13w_avg / chg["팝업스토어"].last_13w_avg).toFixed(1)}배`]);
+badges("b2", [`상위 5개 좋아요 ${fmt(igTop[igTop.length - 1].likes)}~${fmt(igTop[0].likes)}`,
+              `중앙값 ${fmt(CH.Instagram.median_likes)}의 ${ratio(igTop[igTop.length - 1].likes)}~${ratio(igTop[0].likes)}배`,
+              `'구매 + 증정' ${kwPair["구매 + 증정"]}개 글`]);
+badges("b3", [`블로그 ${mixAll.share_pct["블로그"]}%`, `팝업 플랫폼 ${mixAll.share_pct["팝업 정보 플랫폼"]}%`, `언론 ${mixAll.share_pct["언론"]}%`,
+              `Google 플랫폼 ${MIX.Google.share_pct["팝업 정보 플랫폼"]}%`, `Naver 블로그 ${MIX.Naver.share_pct["블로그"]}%`]);
+badges("b4", [`쇼츠 ${shorts.n}/${Y.videos}개`, `쇼츠 중앙값 ${fmt(shorts.median_views)}회`, `20분+ 중앙값 ${fmt(longest.median_views)}회 (n=${longest.n})`]);
+badges("b5", [`웨이팅·예약 ${ct["웨이팅"].count}건 (${ct["웨이팅"].share_pct}%)`, `굿즈 ${ct["굿즈"].share_pct}%`, `가격 ${ct["가격"].share_pct}%`,
+              `사진 명소 ${ct["사진 명소"].share_pct}%`, `재방문 ${ct["재방문"].share_pct}%`]);
+
+// accordion
+const accItems = [...document.querySelectorAll(".acc-item")];
+accItems.forEach(it => it.querySelector(".acc-q").addEventListener("click", () => {
+  const open = !it.classList.contains("open");
+  it.classList.toggle("open", open);
+  it.querySelector(".acc-q").setAttribute("aria-expanded", open);
+}));
+$("btn-expand").addEventListener("click", () => {
+  const allOpen = accItems.every(i => i.classList.contains("open"));
+  accItems.forEach(i => { i.classList.toggle("open", !allOpen); i.querySelector(".acc-q").setAttribute("aria-expanded", !allOpen); });
+  if (!allOpen) $("insights").scrollIntoView();
+});
+
+// ---------- top posts rail
+$("rail").innerHTML = M.top5_posts.map((p, i) => `
+  <article class="post">
+    <div class="top"><span class="tag">${p.channel} · Hit</span><span class="rank">${i + 1}</span>
+      <div class="likes">♥ ${fmt(p.likes)}<small>좋아요 · 댓글 ${fmt(p.comments)}</small></div></div>
+    <div class="bot"><p class="sum">${p.summary || p.text_head}</p>
+      <div class="row"><span>${p.date_kst}</span><a class="go" href="${p.url}" target="_blank" rel="noopener" aria-label="게시물 열기">↗</a></div></div>
+  </article>`).join("");
+const rail = $("rail"), railBar = $("rail-bar");
+const railUpdate = () => {
+  const vis = rail.clientWidth / rail.scrollWidth, max = rail.scrollWidth - rail.clientWidth;
+  railBar.style.width = (vis * 100) + "%";
+  railBar.style.transform = `translateX(${max > 0 ? (rail.scrollLeft / max) * ((1 - vis) / vis) * 100 : 0}%)`;
+};
+rail.addEventListener("scroll", railUpdate, { passive: true });
+addEventListener("resize", railUpdate);
+const railStep = () => rail.querySelector(".post").getBoundingClientRect().width + 16;
+$("rail-prev").onclick = () => rail.scrollBy({ left: -railStep(), behavior: "smooth" });
+$("rail-next").onclick = () => rail.scrollBy({ left: railStep(), behavior: "smooth" });
+let dragX = null, dragS = 0, moved = false;
+rail.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; dragX = e.clientX; dragS = rail.scrollLeft; moved = false; rail.classList.add("drag"); });
+addEventListener("pointermove", e => { if (dragX == null) return; const d = e.clientX - dragX; if (Math.abs(d) > 4) moved = true; rail.scrollLeft = dragS - d; });
+addEventListener("pointerup", () => { dragX = null; rail.classList.remove("drag"); });
+rail.addEventListener("click", e => { if (moved) { e.preventDefault(); moved = false; } }, true);
+railUpdate();
+
+// ---------- todo (localStorage)
+const TKEY = "popup-report-todo";
+const tstate = JSON.parse(localStorage.getItem(TKEY) || "null") || {};
+const todos = [...document.querySelectorAll("#todo input")];
+const todoUpdate = () => {
+  const done = todos.filter(t => t.checked).length;
+  $("todo-meter").style.width = (done * 100 / todos.length) + "%";
+  $("todo-count").textContent = `${done} / ${todos.length} 완료`;
+};
+todos.forEach(t => {
+  t.checked = t.dataset.k in tstate ? tstate[t.dataset.k] : !!t.dataset.default;
+  t.addEventListener("change", () => { tstate[t.dataset.k] = t.checked; localStorage.setItem(TKEY, JSON.stringify(tstate)); todoUpdate(); });
+});
+todoUpdate();
+
+// ---------- lightbox
+const cards = [...document.querySelectorAll("#gallery img")].map(i => ({ src: i.getAttribute("src"), alt: i.alt }));
+let lbI = 0;
+function openLB(i) { lbI = (i + cards.length) % cards.length; $("lb-img").src = cards[lbI].src; $("lb-img").alt = cards[lbI].alt;
+  $("lb-count").textContent = `${lbI + 1} / ${cards.length}`; $("lb").classList.add("on"); $("lb-close").focus(); }
+const closeLB = () => $("lb").classList.remove("on");
+document.querySelectorAll(".gcard").forEach(g => g.addEventListener("click", () => openLB(+g.dataset.i)));
+$("lb-prev").onclick = e => { e.stopPropagation(); openLB(lbI - 1); };
+$("lb-next").onclick = e => { e.stopPropagation(); openLB(lbI + 1); };
+$("lb-close").onclick = closeLB;
+$("lb").addEventListener("click", e => { if (e.target.id === "lb") closeLB(); });
+addEventListener("keydown", e => {
+  if (!$("lb").classList.contains("on")) return;
+  if (e.key === "Escape") closeLB(); if (e.key === "ArrowLeft") openLB(lbI - 1); if (e.key === "ArrowRight") openLB(lbI + 1);
+});
+
+// ---------- nav: progress, sticky, active tab indicator
+const tabs = [...document.querySelectorAll("#tabs a")], ind = document.querySelector("#tabs .ind");
+const moveInd = a => { ind.style.width = a.offsetWidth + "px"; ind.style.transform = `translateX(${a.offsetLeft - 4}px)`; ind.style.left = "4px"; };
+let current = tabs[0];
+const setActive = a => { if (!a) return; current = a; tabs.forEach(t => t.classList.toggle("on", t === a)); moveInd(a);
+  const box = $("tabs"); if (a.offsetLeft < box.scrollLeft || a.offsetLeft + a.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollTo({ left: a.offsetLeft - 20, behavior: "smooth" }); };
+const sections = tabs.map(t => document.querySelector(t.getAttribute("href")));
+const onScroll = () => {
+  const h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+  $("progress").style.width = (max > 0 ? h.scrollTop / max * 100 : 0) + "%";
+  $("nav").classList.toggle("stuck", h.scrollTop > 10);
+  let idx = 0;
+  sections.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.35) idx = i; });
+  if (h.scrollTop >= max - 4) idx = sections.length - 1;
+  if (tabs[idx] !== current) setActive(tabs[idx]);
+};
+addEventListener("scroll", onScroll, { passive: true });
+addEventListener("resize", () => moveInd(current));
+document.fonts && document.fonts.ready.then(() => moveInd(current));
+addEventListener("load", () => moveInd(current));
+new ResizeObserver(() => moveInd(current)).observe($("tabs"));
+setActive(tabs[0]); onScroll();
+
+// ---------- tables
+function table(el, head, rows) {
+  const th = head.map((h, i) => `<th class="${i ? "r" : ""}">${h}</th>`).join("");
+  const tr = rows.map(r => "<tr>" + r.map((c, i) => `<td class="${i ? "r" : ""}">${typeof c === "number" ? fmt(c) : c}</td>`).join("") + "</tr>").join("");
+  $(el).innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
+}
+table("t-trend", ["월", ...Q], TM.map(r => [r.month, ...Q.map(q => r[q])]));
+table("t-channel", ["채널", "게시물", "평균 좋아요", "좋아요 중앙값", "평균 댓글"], M.channels.map(c => [c.channel, c.posts, c.avg_likes, c.median_likes, c.avg_comments]));
+table("t-tags", ["해시태그", "게시물 수"], M.hashtags_top10.map(([t, n]) => ["#" + t, n]));
+table("t-mix", ["유형", "전체", "Google", "Naver"], Object.keys(mixAll.counts).map(kk => [kk, ...["전체", "Google", "Naver"].map(e => `${MIX[e].counts[kk] || 0} (${MIX[e].share_pct[kk] || 0}%)`)]));
+table("t-time", ["구분", "게시물", "평균 반응", "중앙값"], [...M.reaction_by_weekday.map(d => [d.day + "요일", d.n, d.avg_reaction, d.median_reaction]),
+  ...M.reaction_by_timeband.map(d => [d.band, d.n, d.avg_reaction, d.median_reaction])]);
+table("t-yt", ["구분", "표본/건수", "값"], [...Y.by_duration.map(b => [b.bin, b.n, "조회수 중앙값 " + fmt(b.median_views)]),
+  ...Object.entries(ct).map(([kk, v]) => [kk + " 댓글", v.count, v.share_pct + "%"])]);
+$("mix-note").innerHTML = `Google 일반 검색결과 ${MIX.Google.n}건 + Naver 이미지 글 목록 ${MIX.Naver.n}건<sup><a href="#fn">[5]</a></sup>`;
+$("yt-note").innerHTML = `왼쪽: 서로 다른 영상 ${Y.videos}개 · 오른쪽: 조회수 상위 10개 영상의 댓글 ${Y.comments_total}개(키워드 규칙 분류, 중복 허용). 막대를 누르면 대표 댓글이 바뀝니다.<sup><a href="#fn">[3][4]</a></sup>`;
+
+// ---------- charts (built when scrolled into view, so the draw-in animation is seen)
+const SER = ["--s1", "--s2", "--s3", "--s4", "--s5"].map(css);
+const INK = css("--ink"), INK2 = css("--ink-2"), GRID = css("--grid"), AXIS = css("--axis"), PAPER = css("--paper"), RED = css("--s1");
+const C = {};
+function setupChartDefaults() {
+  Chart.defaults.font.family = css("--sans");
+  Chart.defaults.color = INK2;
+  Chart.defaults.maintainAspectRatio = false;
+  Chart.defaults.animation.duration = REDUCED ? 0 : 1100;
+  Chart.defaults.animation.easing = "easeOutQuart";
+  Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: PAPER, titleColor: INK, bodyColor: INK, borderColor: AXIS,
+    borderWidth: 1, padding: 10, cornerRadius: 10, boxPadding: 4 });
+}
+const scale = (x = {}) => ({ grid: { color: GRID }, border: { color: AXIS }, ticks: { color: INK2 }, ...x });
+const noGrid = (x = {}) => ({ grid: { display: false }, border: { color: AXIS }, ticks: { color: INK2 }, ...x });
+const bar = (data, color = RED) => ({ data, backgroundColor: color, hoverBackgroundColor: color, borderRadius: 6, borderSkipped: "start", maxBarThickness: 38 });
+const titled = t => ({ display: true, text: t, color: INK, align: "start", font: { weight: "600", size: 13 } });
+const single = { legend: { display: false } };
+
+const endLabels = { id: "endLabels", afterDatasetsDraw(chart) {
+  const { ctx } = chart; ctx.save(); ctx.font = `600 12px ${css("--sans")}`; ctx.fillStyle = INK; ctx.textBaseline = "middle";
+  const used = [];
+  chart.data.datasets.forEach((ds, i) => { const meta = chart.getDatasetMeta(i); if (!chart.isDatasetVisible(i)) return;
+    const pt = meta.data[meta.data.length - 1]; if (!pt) return; let y = pt.y;
+    used.forEach(u => { if (Math.abs(u - y) < 14) y = u + 14; }); used.push(y); ctx.fillText(ds.label, pt.x + 8, y); });
+  ctx.restore(); } };
+
+const builders = {
+  trend() {
+    const view = () => $("trend-seg").querySelector(".on").dataset.v;
+    const labels = () => view() === "m" ? TM.map(r => r.month) : TW.map(r => r.week_start.slice(2));
+    const series = q => view() === "m" ? TM.map(r => r[q]) : TW.map(r => r[q]);
+    C.trend = new Chart($("c-trend"), { type: "line",
+      data: { labels: labels(), datasets: Q.map((q, i) => ({ label: q, data: series(q), borderColor: SER[i], backgroundColor: SER[i], borderWidth: 2,
+        pointRadius: 4, pointHoverRadius: 7, pointBorderColor: PAPER, pointBorderWidth: 2, tension: .3 })) },
+      options: { layout: { padding: { right: 90 } }, interaction: { mode: "index", intersect: false }, plugins: single,
+        scales: { x: noGrid({ ticks: { color: INK2, maxRotation: 0, autoSkipPadding: 14 } }),
+                  y: scale({ beginAtZero: true, suggestedMax: 100, title: { display: true, text: "관심도 지수", color: INK2 } }) } },
+      plugins: [endLabels] });
+    $("trend-chips").innerHTML = Q.map((q, i) => `<button class="chip" data-i="${i}" aria-pressed="true"><i style="background:${SER[i]}"></i>${q}</button>`).join("");
+    $("trend-chips").querySelectorAll(".chip").forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, vis = C.trend.isDatasetVisible(i); C.trend.setDatasetVisibility(i, !vis);
+      b.classList.toggle("off", vis); b.setAttribute("aria-pressed", !vis); C.trend.update(); });
+    seg("trend-seg", () => { C.trend.data.labels = labels(); C.trend.data.datasets.forEach((d, i) => d.data = series(Q[i]));
+      C.trend.data.datasets.forEach(d => { d.pointRadius = view() === "m" ? 4 : 2; }); C.trend.update(); });
+  },
+  posts() {
+    const chn = M.channels.map(c => c.channel);
+    C.posts = new Chart($("c-posts"), { type: "bar", data: { labels: chn, datasets: [{ label: "게시물 수", ...bar(M.channels.map(c => c.posts)) }] },
+      options: { plugins: { ...single, title: titled("게시물 수") }, scales: { x: noGrid(), y: scale({ beginAtZero: true }) } } });
+    const metric = () => $("react-seg").querySelector(".on");
+    C.react = new Chart($("c-react"), { type: "bar",
+      data: { labels: chn, datasets: [{ label: metric().textContent, ...bar(M.channels.map(c => c[metric().dataset.v]), SER[1]) }] },
+      options: { plugins: { ...single, title: titled(metric().textContent + " (로그 축)"),
+        tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.raw)}` } } },
+        scales: { x: noGrid(), y: scale({ type: "logarithmic", min: 1, ticks: { color: INK2, callback: v => [1, 10, 100, 1000, 10000, 100000].includes(v) ? fmt(v) : "" } }) } } });
+    seg("react-seg", () => { const m = metric(); C.react.data.datasets[0].data = M.channels.map(c => c[m.dataset.v]);
+      C.react.data.datasets[0].label = m.textContent; C.react.options.plugins.title.text = m.textContent + " (로그 축)"; C.react.update(); });
+  },
+  mix() {
+    const eng = () => $("mix-seg").querySelector(".on").dataset.v;
+    const keys = Object.keys(mixAll.counts);
+    const center = { id: "center", afterDraw(ch) { const { ctx, chartArea: a } = ch, x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2;
+      ctx.save(); ctx.textAlign = "center"; ctx.fillStyle = RED; ctx.font = `italic 700 30px ${css("--serif")}`;
+      ctx.fillText(MIX[eng()].n + "건", x, y + 4); ctx.fillStyle = INK2; ctx.font = `12px ${css("--sans")}`; ctx.fillText(eng() + " 상위 결과", x, y + 24); ctx.restore(); } };
+    C.mix = new Chart($("c-mix"), { type: "doughnut",
+      data: { labels: keys, datasets: [{ data: keys.map(kk => MIX[eng()].counts[kk] || 0), backgroundColor: SER, borderColor: PAPER, borderWidth: 3, hoverOffset: 10 }] },
+      options: { cutout: "64%", animation: { animateRotate: true, animateScale: !REDUCED },
+        plugins: { legend: { position: "bottom", labels: { color: INK, boxWidth: 12, padding: 10, usePointStyle: true,
+          generateLabels: ch => ch.data.labels.map((l, i) => ({ text: `${l} ${MIX[eng()].share_pct[l] || 0}%`, fillStyle: SER[i], strokeStyle: SER[i],
+            fontColor: INK, pointStyle: "circle", index: i, hidden: !ch.getDataVisibility(i) })) } },
+          tooltip: { callbacks: { label: c => `${c.label}: ${c.raw}건 (${MIX[eng()].share_pct[c.label] || 0}%)` } } } },
+      plugins: [center] });
+    seg("mix-seg", () => { C.mix.data.datasets[0].data = keys.map(kk => MIX[eng()].counts[kk] || 0); C.mix.update(); });
+  },
+  tags() {
+    const tagColor = ctx => SEED.includes(String(ctx.chart.data.labels[ctx.dataIndex]).slice(1)) ? css("--s2") : RED;
+    const rows = () => $("tag-seg").querySelector(".on").dataset.v === "all" ? M.hashtags_top10 : M.hashtags_top10.filter(([t]) => !SEED.includes(t));
+    C.tags = new Chart($("c-tags"), { type: "bar",
+      data: { labels: rows().map(([t]) => "#" + t), datasets: [{ label: "게시물 수", ...bar(rows().map(([, n]) => n)),
+        backgroundColor: tagColor, hoverBackgroundColor: tagColor }] },
+      options: { indexAxis: "y", plugins: { ...single, tooltip: { callbacks: { afterLabel: c => SEED.includes(c.label.slice(1)) ? "수집용 해시태그" : "" } } },
+        scales: { x: scale({ beginAtZero: true }), y: noGrid({ ticks: { color: INK } }) } } });
+    seg("tag-seg", () => { const r = rows(); C.tags.data.labels = r.map(([t]) => "#" + t); C.tags.data.datasets[0].data = r.map(([, n]) => n); C.tags.update(); });
+  },
+  time() {
+    const m = () => $("time-seg").querySelector(".on");
+    const mk = (id, rows, key, title) => new Chart($(id), { type: "bar",
+      data: { labels: rows.map(r => r[key]), datasets: [{ label: "반응", ...bar(rows.map(r => r[m().dataset.v])) }] },
+      options: { plugins: { ...single, title: titled(title), tooltip: { callbacks: { label: c => { const r = rows[c.dataIndex];
+        return [`중앙값 ${fmt(r.median_reaction)}`, `평균 ${fmt(r.avg_reaction)}`, `게시물 ${r.n}개`]; } } } },
+        scales: { x: noGrid(), y: scale({ beginAtZero: true, ticks: { color: INK2, maxTicksLimit: 4 } }) } } });
+    C.wd = mk("c-wd", M.reaction_by_weekday, "day", "요일별");
+    C.band = mk("c-band", M.reaction_by_timeband, "band", "시간대별");
+    seg("time-seg", () => { [[C.wd, M.reaction_by_weekday], [C.band, M.reaction_by_timeband]].forEach(([ch, rows]) => {
+      ch.data.datasets[0].data = rows.map(r => r[m().dataset.v]); ch.update(); }); });
+  },
+  yt() {
+    C.dur = new Chart($("c-dur"), { type: "bar",
+      data: { labels: Y.by_duration.map(b => b.bin), datasets: [{ label: "조회수 중앙값", ...bar(Y.by_duration.map(b => b.median_views),
+        Y.by_duration.map(b => b === longest ? RED : css("--s2"))) }] },
+      options: { plugins: { ...single, title: titled("영상 길이별 조회수 중앙값"),
+        tooltip: { callbacks: { label: c => [`조회수 중앙값 ${fmt(c.raw)}회`, `영상 ${Y.by_duration[c.dataIndex].n}개`] } } },
+        scales: { x: noGrid(), y: scale({ beginAtZero: true }) } } });
+    const keys = Object.keys(ct);
+    let sel = 0;
+    const colors = () => keys.map((_, i) => i === sel ? RED : css("--s2"));
+    const showQuote = i => { const kk = keys[i], v = ct[kk];
+      $("quote").innerHTML = `<div class="fade"><b>${kk}</b> · ${v.count}건 (${v.share_pct}%)${v.examples.map(e => `<q>${e.text} <span class="src">♥${e.likes}</span></q>`).join("") || "<q>대표 댓글 없음</q>"}</div>`; };
+    C.ctype = new Chart($("c-ctype"), { type: "bar",
+      data: { labels: keys, datasets: [{ label: "댓글 수", ...bar(keys.map(kk => ct[kk].count)), backgroundColor: colors(), hoverBackgroundColor: colors() }] },
+      options: { indexAxis: "y", onHover: (e, el) => { e.native.target.style.cursor = el.length ? "pointer" : "default"; },
+        onClick: (e, el) => { if (!el.length) return; sel = el[0].index; C.ctype.data.datasets[0].backgroundColor = colors();
+          C.ctype.data.datasets[0].hoverBackgroundColor = colors(); C.ctype.update(); showQuote(sel); },
+        plugins: { ...single, title: titled("댓글 유형별 건수 · 막대를 눌러 보세요"), tooltip: { callbacks: { label: c => `${c.raw}건 (${ct[c.label].share_pct}%)` } } },
+        scales: { x: scale({ beginAtZero: true }), y: noGrid({ ticks: { color: INK } }) } } });
+    showQuote(0);
+  },
+};
+function seg(id, fn) { $(id).querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); fn(); })); }
+const chartOf = { "c-trend": "trend", "c-posts": "posts", "c-mix": "mix", "c-tags": "tags", "c-wd": "time", "c-dur": "yt" };
+
+// ---------- reveal + lazy chart build + KPI count-up
+const io = new IntersectionObserver(entries => entries.forEach(en => {
+  if (!en.isIntersecting) return;
+  const el = en.target; io.unobserve(el);
+  el.classList.add("in");
+  el.querySelectorAll("[data-count]").forEach(c => { if (!REDUCED) countUp(c.dataset.to ? c : c); });
+  if (el.matches("[data-count]") && !REDUCED) countUp(el);
+  if (window.Chart) el.querySelectorAll("canvas").forEach(cv => { const b = chartOf[cv.id]; if (b && builders[b]) { builders[b](); delete builders[b]; } });
+}), { threshold: 0.18, rootMargin: "0px 0px -6% 0px" });
+document.querySelectorAll(".reveal").forEach((el, i) => { el.style.transitionDelay = (REDUCED ? 0 : (i % 4) * 0.08) + "s"; io.observe(el); });
+
+if (window.Chart) setupChartDefaults();
+else document.querySelectorAll(".box").forEach(b => b.innerHTML = '<p class="mini">차트 라이브러리(Chart.js CDN)를 불러오지 못했습니다. 인터넷 연결을 확인하거나 아래 표로 보기를 이용하세요.</p>');
+</script>
+<script>
+  (() => {
+    const v = document.getElementById("mv-video");
+    document.querySelectorAll("#mv-scenes li").forEach(li => li.addEventListener("click", () => {
+      v.currentTime = parseFloat(li.dataset.t); v.play();
+    }));
+  })();
+</script>
+</body>
+</html>
